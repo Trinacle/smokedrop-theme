@@ -93,10 +93,17 @@ if ( ! $sdn_name ) {
         if ( $bslug === $sdn_requested ) {
             $sdn_slug     = $bslug;
             $sdn_name     = str_replace( '\\u2019', "'", $b['name'] );
-            $sdn_logo_url = ! empty( $b['logo'] ) ? home_url( '/wp-content/uploads/' . $b['logo'] ) : '';
+            $sdn_logo_url = sdn_brand_directory_logo( $bslug );
             break;
         }
     }
+}
+
+// Virtual brands never set $sdn_dir_images (only the CPT branch does), so
+// resolve it here too. Without this the images map leaks the logo into the
+// gallery and the hero.
+if ( ! isset( $sdn_dir_images ) ) {
+    $sdn_dir_images = function_exists( 'sdn_brand_directory_images' ) ? sdn_brand_directory_images( $sdn_slug ) : array();
 }
 
 // If we still have nothing, treat as 404.
@@ -112,15 +119,19 @@ if ( ! $sdn_name ) {
 }
 
 // Fetch this brand's products: taxonomy term first, then title match.
+// Optional directory override for the title match (e.g. MAV Glass products
+// are titled "MAV ...", not "MAV Glass ...").
+$sdn_title_match = sdn_brand_directory_field( $sdn_slug, 'title_match' );
 $sdn_products = sdn_get_brand_products( $sdn_slug, 12 );
 if ( empty( $sdn_products ) ) {
-    $sdn_products = sdn_get_brand_products_by_title( $sdn_name, 12 );
+    $sdn_products = sdn_get_brand_products_by_title( $sdn_title_match ? $sdn_title_match : $sdn_name, 12 );
 }
 
 // Generate unique descriptive copy ONLY when the CPT post has no real content
 // (the migration writes real brand copy into post_content; don't clobber it).
 if ( ! $sdn_desc ) {
-    $sdn_desc = sdn_brand_description( $sdn_name );
+    $sdn_dir_desc = sdn_brand_directory_field( $sdn_slug, 'description' );
+    $sdn_desc     = $sdn_dir_desc ? $sdn_dir_desc : sdn_brand_description( $sdn_name );
 }
 $sdn_niche = sdn_brand_niche( $sdn_name );
 

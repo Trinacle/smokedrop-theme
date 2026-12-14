@@ -109,6 +109,67 @@ function sdn_brand_logo_url( $post_id = null ) {
     return home_url( '/wp-content/uploads/' . $capitalized . '.png' );
 }
 
+/* ---------- Resolve a directory logo path to a URL ----------
+ * Directory logos are normally relative to /wp-content/uploads/. Logos that
+ * ship inside the theme (paths starting with assets/) resolve against the
+ * theme URI instead, so a new brand can ship with the theme and needs no
+ * media library upload.
+ */
+function sdn_brand_logo_src( $path ) {
+    if ( ! $path ) return '';
+    if ( preg_match( '#^https?://#i', $path ) ) return $path;
+    if ( strpos( $path, 'assets/' ) === 0 ) {
+        return get_stylesheet_directory_uri() . '/' . ltrim( $path, '/' );
+    }
+    return home_url( '/wp-content/uploads/' . ltrim( $path, '/' ) );
+}
+
+/* ---------- Explicit directory logo for a slug (no guessing) ----------
+ * Returns '' when the directory declares no logo, so callers can skip the
+ * brand instead of rendering a URL that may 404.
+ */
+function sdn_brand_directory_logo( $slug ) {
+    $slug = sanitize_title( $slug );
+    if ( ! $slug ) return '';
+
+    $map = sdn_brand_directory_map();
+    if ( ! isset( $map[ $slug ] ) ) return '';
+    $b = $map[ $slug ];
+    if ( ! empty( $b['images']['logo'] ) ) return sdn_brand_logo_src( $b['images']['logo'] );
+    if ( ! empty( $b['logo'] ) ) return sdn_brand_logo_src( $b['logo'] );
+    return '';
+}
+
+/* ---------- Read one field from a brand directory entry ---------- */
+function sdn_brand_directory_field( $slug, $key ) {
+    $slug = sanitize_title( $slug );
+    if ( ! $slug ) return '';
+
+    $map = sdn_brand_directory_map();
+    if ( ! isset( $map[ $slug ] ) || ! isset( $map[ $slug ][ $key ] ) ) return '';
+    return $map[ $slug ][ $key ];
+}
+
+/* ---------- Slug => entry map for the whole directory ----------
+ * Built once per request. The directory is 380 entries and the brands page
+ * looks brands up in a loop, so rebuilding the array per lookup is wasteful.
+ * First entry wins, which keeps the ranked directory ahead of the
+ * recently-joined list when a brand appears in both.
+ */
+function sdn_brand_directory_map() {
+    static $map = null;
+    if ( null !== $map ) return $map;
+
+    $map = array();
+    if ( ! function_exists( 'sdn_brand_directory' ) ) return $map;
+    $all = array_merge( sdn_brand_directory(), ( function_exists( 'sdn_new_brands' ) ? sdn_new_brands() : array() ) );
+    foreach ( $all as $b ) {
+        $bslug = isset( $b['slug'] ) ? $b['slug'] : sanitize_title( $b['name'] );
+        if ( $bslug && ! isset( $map[ $bslug ] ) ) $map[ $bslug ] = $b;
+    }
+    return $map;
+}
+
 /* ---------- Resolve a logo for a brand SLUG (not post ID) ----------
  * Used by /brands/ page + featured grids. Priority order:
  *   1) Directory 'images.logo' map (explicit per-brand, e.g. CCell, Storz-Bickel)
@@ -123,21 +184,9 @@ function sdn_brand_logo_for_slug( $slug ) {
     $slug = sanitize_title( $slug );
     if ( ! $slug ) return '';
 
-    // 1) Directory 'images' map logo (explicit per-brand override — authoritative).
-    $images = sdn_brand_directory_images( $slug );
-    if ( ! empty( $images['logo'] ) ) {
-        return sdn_normalize_upload_url( $images['logo'] );
-    }
-
-    // 2) Directory array 'logo' field (relative path under uploads).
-    if ( function_exists( 'sdn_brand_directory' ) ) {
-        foreach ( sdn_brand_directory() as $b ) {
-            $bslug = isset( $b['slug'] ) ? $b['slug'] : sanitize_title( $b['name'] );
-            if ( $bslug === $slug && ! empty( $b['logo'] ) ) {
-                return home_url( '/wp-content/uploads/' . $b['logo'] );
-            }
-        }
-    }
+    // 1) + 2) Explicit directory logo (images.logo map, then the logo field).
+    $dir_logo = sdn_brand_directory_logo( $slug );
+    if ( $dir_logo ) return $dir_logo;
 
     // 3) Migration 'brand_logo' meta — guarded (reject product photos so they
     //    fall through to initials instead of showing wrong images).

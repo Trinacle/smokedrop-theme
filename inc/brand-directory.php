@@ -9,6 +9,12 @@
 
 function sdn_brand_directory() {
     return array(
+        array( 'name' => "MAV Glass", 'slug' => "mav-glass", 'initials' => "MA", 'value' => 10, 'logo' => "assets/img/mav-glass-logo.png", 'title_match' => "MAV ", 'images' => array(
+            'logo' => 'assets/img/mav-glass-logo.png',
+            'img1' => 'https://thesmokedrop.com/wp-content/uploads/54031765-4ada-4e07-a6f0-d7227170e990.jpg',
+            'img2' => 'https://thesmokedrop.com/wp-content/uploads/e078520a-abba-4c3c-af2b-fddba31af8af.jpg',
+            'img3' => 'https://thesmokedrop.com/wp-content/uploads/72de1870-7ade-4bb4-af7b-2af5a56905b1.jpg',
+        ), 'description' => "MAV Glass makes thick borosilicate water pipes, beakers, and collaboration pieces that sell on sight. The SmokeDrop catalog carries MAV x Myster collabs, mini beakers, and 16 inch straight tubes, ready for dropship or wholesale with blind shipping and automatic inventory sync." ),
         array( 'name' => "Puffco", 'slug' => "puffco", 'initials' => "PU", 'value' => 10, 'logo' => "2023/07/puffco-300x162.png" ),
         array( 'name' => "RAW", 'slug' => "raw", 'initials' => "RA", 'value' => 10, 'logo' => "2023/07/raw-300x162.png" ),
         array( 'name' => "Storz & Bickel", 'slug' => "storz-and-bickel", 'initials' => "SB", 'value' => 10, 'images' => array(
@@ -390,6 +396,7 @@ function sdn_brand_directory() {
 /* Recently joined brands (no Value -> rank 7) */
 function sdn_new_brands() {
     return array(
+        array( 'name' => "MAV Glass", 'slug' => "mav-glass", 'initials' => "MA", 'value' => 7 ),
         array( 'name' => "Ancient Creations", 'slug' => "ancient-creations", 'initials' => "AC", 'value' => 7 ),
         array( 'name' => "Black Market Pet Supply", 'slug' => "black-market-pet-supply", 'initials' => "BM", 'value' => 7 ),
         array( 'name' => "Cipher", 'slug' => "cipher", 'initials' => "CI", 'value' => 7 ),

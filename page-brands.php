@@ -26,16 +26,24 @@ $supply_url   = home_url( '/suppliers' );
 $register     = 'https://wholesale.thesmokedrop.com/register';
 $sdn_active   = sdn_brand_directory();
 $sdn_new      = sdn_new_brands();
-$sdn_logos    = array_filter( $sdn_active, function ( $b ) { return ! empty( $b['logo'] ); } );
+// Logo marquee: brands with a verified logo in the directory (no guessed URLs).
+$sdn_logos = array();
+foreach ( $sdn_active as $b ) {
+    $logo = sdn_brand_directory_logo( $b['slug'] );
+    if ( $logo ) $sdn_logos[] = array( 'name' => $b['name'], 'logo' => $logo );
+}
 
 // Top-ranked brands for the featured grid (value >= 9).
 $sdn_featured = array_filter( $sdn_active, function ( $b ) { return isset( $b['value'] ) && $b['value'] >= 9; } );
 
-// Logo marquee rows.
-$sdn_logo_arr = array_values( $sdn_logos );
-$row_a = array_slice( $sdn_logo_arr, 0, 6 );
-$row_b = array_slice( $sdn_logo_arr, 6, 5 );
-$row_c = array_slice( $sdn_logo_arr, 11 );
+// Logo marquee rows. Brands are dealt alternately into two rows so each row
+// mixes top and mid-ranked brands and is wider than a desktop viewport. That
+// keeps one logo from showing twice on screen at the same time.
+$row_a = array();
+$row_b = array();
+foreach ( array_slice( $sdn_logos, 0, 18 ) as $i => $b ) {
+    if ( $i % 2 === 0 ) { $row_a[] = $b; } else { $row_b[] = $b; }
+}
 
 // Group the full active list alphabetically for the master directory.
 $sdn_grouped = array();
@@ -70,21 +78,14 @@ $sdn_letters = array_keys( $sdn_grouped );
         <?php if ( $row_a ) : ?>
         <div class="lw-row">
           <?php for ( $i = 0; $i < 3; $i++ ) : foreach ( $row_a as $b ) : ?>
-            <span class="lgo"><img class="lgo-img" src="<?php echo esc_url( home_url( '/wp-content/uploads/' . $b['logo'] ) ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy"></span>
+            <span class="lgo"><img class="lgo-img" src="<?php echo esc_url( $b['logo'] ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy"></span>
           <?php endforeach; endfor; ?>
         </div>
         <?php endif; ?>
         <?php if ( $row_b ) : ?>
         <div class="lw-row rev" style="margin-top:40px;">
           <?php for ( $i = 0; $i < 3; $i++ ) : foreach ( $row_b as $b ) : ?>
-            <span class="lgo"><img class="lgo-img" src="<?php echo esc_url( home_url( '/wp-content/uploads/' . $b['logo'] ) ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy"></span>
-          <?php endforeach; endfor; ?>
-        </div>
-        <?php endif; ?>
-        <?php if ( $row_c ) : ?>
-        <div class="lw-row" style="margin-top:40px;">
-          <?php for ( $i = 0; $i < 3; $i++ ) : foreach ( $row_c as $b ) : ?>
-            <span class="lgo"><img class="lgo-img" src="<?php echo esc_url( home_url( '/wp-content/uploads/' . $b['logo'] ) ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy"></span>
+            <span class="lgo"><img class="lgo-img" src="<?php echo esc_url( $b['logo'] ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy"></span>
           <?php endforeach; endfor; ?>
         </div>
         <?php endif; ?>
@@ -117,7 +118,7 @@ $sdn_letters = array_keys( $sdn_grouped );
               $b = $fl['b'];
               ?>
               <a href="<?php echo esc_url( home_url( '/brand/' . $b['slug'] . '/' ) ); ?>" class="brand-card" id="brand-<?php echo esc_attr( $b['slug'] ); ?>">
-                <img src="<?php echo esc_url( $fl['logo'] ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy">
+                <img src="<?php echo esc_url( $fl['logo'] ); ?>" alt="<?php echo esc_attr( $b['name'] ); ?>" loading="lazy" onerror="this.style.display='none'">
                 <span class="brand-card-name"><?php echo esc_html( $b['name'] ); ?></span>
               </a>
           <?php endforeach; ?>
