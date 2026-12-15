@@ -170,19 +170,22 @@ function sdn_strip_builder_assets() {
 /* ---------- Drop leftover Astra/Elementor body classes on bespoke views ---------- */
 add_filter( 'body_class', 'sdn_clean_body_classes', 20 );
 
-/* ---------- Performance: defer jQuery + WooCommerce JS to footer ---------- */
+/* ---------- Performance: defer jQuery + WooCommerce JS (DISABLED) ----------
+ * This filter is now a no-op on purpose.
+ *
+ * History: 7abaa9f (Jul 9, 2026) deferred jQuery everywhere, including
+ * wp-admin. f63a1dc then added a guard to stop breaking the Forminator forms,
+ * but the guard used `! is_admin()`, which inverted it: the front end stopped
+ * deferring and wp-admin kept deferring. Every admin script that needs jQuery
+ * has been throwing "jQuery is not defined" since then, which is why the
+ * Application Passwords button does nothing, along with other admin JS.
+ *
+ * Deferring must never apply in wp-admin. If the front-end speed win is ever
+ * wanted back, it has to be front end only AND exclude every page carrying the
+ * footer newsletter form, which today is every page.
+ */
 add_filter( 'script_loader_tag', 'sdn_defer_jquery', 10, 3 );
 function sdn_defer_jquery( $tag, $handle, $src ) {
-    // Don't defer jQuery on pages with Forminator forms (contact, call, or
-    // any page with the footer newsletter form — which is every page).
-    if ( is_page( 'contact' ) || is_page( 'call' ) || ! is_admin() ) {
-        return $tag;
-    }
-    $defer_handles = array( 'jquery-core', 'jquery-migrate', 'jquery', 'sourcebuster',
-        'wc-order-attribution', 'woocommerce', 'js-cookie', 'jquery-blockui' );
-    if ( in_array( $handle, $defer_handles, true ) ) {
-        return str_replace( ' src', ' defer src', $tag );
-    }
     return $tag;
 }
 
