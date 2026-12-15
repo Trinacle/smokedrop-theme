@@ -24,6 +24,11 @@ foreach ( $sdn_dir_brands as $b ) {
     if ( isset( $b['value'] ) && $b['value'] >= 8 ) $sdn_top_brands[] = $b;
 }
 $sdn_top_brands = array_slice( $sdn_top_brands, 0, 10 );
+
+// Product category archives show the term name and its description instead of
+// the generic marketplace hero. The shop archive itself keeps the generic one.
+$sdn_term      = ( function_exists( 'is_product_category' ) && is_product_category() ) ? get_queried_object() : null;
+$sdn_term_desc = ( $sdn_term && ! is_wp_error( $sdn_term ) && ! empty( $sdn_term->description ) ) ? wpautop( $sdn_term->description ) : '';
 ?>
 
 <main>
@@ -31,9 +36,17 @@ $sdn_top_brands = array_slice( $sdn_top_brands, 0, 10 );
   <section class="page-hero">
     <div class="ph-smoke"><div class="ph-blob b1"></div><div class="ph-blob b2"></div><div class="ph-blob b3"></div></div>
     <div class="ph-inner center">
-      <p class="eyebrow reveal" style="justify-content:center;">The Marketplace</p>
-      <h1 class="display reveal reveal-d1" style="margin:24px 0;">Featured New Products<br><span class="italic gradient-text">&amp; Brands.</span></h1>
-      <p class="lede reveal reveal-d2" style="max-width:680px;margin:0 auto;">A curated selection of products from our top brands. <strong>Create a free account</strong> to unlock the full marketplace &mdash; 20,000+ products across 300+ brands.</p>
+      <?php if ( $sdn_term && ! is_wp_error( $sdn_term ) ) : ?>
+        <p class="eyebrow reveal" style="justify-content:center;">Wholesale &amp; Dropship</p>
+        <h1 class="display reveal reveal-d1" style="margin:24px 0;"><?php echo esc_html( $sdn_term->name ); ?></h1>
+        <?php if ( $sdn_term_desc ) : ?>
+          <div class="lede reveal reveal-d2" style="max-width:680px;margin:0 auto;"><?php echo wp_kses_post( $sdn_term_desc ); ?></div>
+        <?php endif; ?>
+      <?php else : ?>
+        <p class="eyebrow reveal" style="justify-content:center;">The Marketplace</p>
+        <h1 class="display reveal reveal-d1" style="margin:24px 0;">Featured New Products<br><span class="italic gradient-text">&amp; Brands.</span></h1>
+        <p class="lede reveal reveal-d2" style="max-width:680px;margin:0 auto;">A curated selection of products from our top brands. <strong>Create a free account</strong> to unlock the full marketplace &mdash; 20,000+ products across 300+ brands.</p>
+      <?php endif; ?>
       <div class="hero-actions reveal reveal-d3" style="justify-content:center;margin-top:32px;">
         <a href="<?php echo esc_url( $register ); ?>" class="btn btn-lime btn-lg">Create Free Account</a>
         <a href="<?php echo esc_url( $brands_url ); ?>" class="btn btn-outline btn-lg">Browse all brands</a>
